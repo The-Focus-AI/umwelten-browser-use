@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Check out Umwelten at the pinned commit and link its node_modules into agent/.
+#
+# Umwelten's packages (@umwelten/habitat, @umwelten/pi, ...) are private, so the
+# agent runs Umwelten's TypeScript sources from a checkout, the same way the
+# Engineering Habitat and Umwelten's own examples do. agent/node_modules is a
+# symlink to the checkout's node_modules so there is exactly one copy of Pi
+# Durable. playwright-core comes from this repo's own node_modules (package.json),
+# which Node finds next because it walks up from agent/.
+#
+# Idempotent: does nothing when the checkout is already at $UMWELTEN_REV.
+set -euo pipefail
+
+root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+rev="${UMWELTEN_REV:?UMWELTEN_REV is set in devenv.nix}"
+repo="${UMWELTEN_REPO:-https://github.com/The-Focus-AI/umwelten.git}"
+dir="$root/var/vendor/umwelten"
+
+if [ ! -d "$dir/.git" ]; then
+  mkdir -p "$(dirname "$dir")"
+  git clone --quiet --filter=blob:none "$repo" "$dir"
+fi
+
+if [ "$(git -C "$dir" rev-parse HEAD)" != "$rev" ] || [ ! -e "$dir/node_modules/.modules.yaml" ]; then
+  git -C "$dir" cat-file -e "$rev^{commit}" 2>/dev/null || git -C "$dir" fetch --quiet origin
+  git -C "$dir" -c advice.detachedHead=false checkout --quiet "$rev"
+  # Umwelten pins its package manager; use that version, not devenv's pnpm.
+  pm="$(jq -r .packageManager "$dir/package.json")"
+  (cd "$dir" && CI=1 npx -y "$pm" install --frozen-lockfile --reporter=silent)
+fi
+
+link="$root/agent/node_modules"
+if [ "$(readlink "$link" 2>/dev/null)" != "$dir/node_modules" ]; then
+  rm -rf "$link"
+  ln -s "$dir/node_modules" "$link"
+fi

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The local app the agent operates in the demo: site/ on 127.0.0.1:$DEMO_SITE_PORT.
+set -euo pipefail
+root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+exec node "$root/site/serve.mjs" "${DEMO_SITE_PORT:-7710}"

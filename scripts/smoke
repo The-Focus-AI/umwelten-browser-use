@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Browser drills with the offline model, on their own display, CDP port and
+# demo-site port so they don't touch a running `devenv up`.
+set -euo pipefail
+root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+"$root/scripts/umwelten-vendor"
+exec "$root/agent/node_modules/.bin/tsx" "$root/agent/smoke.ts" "$@"

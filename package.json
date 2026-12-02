@@ -1,0 +1,10 @@
+{
+  "name": "umwelten-browser-use",
+  "private": true,
+  "type": "module",
+  "description": "A browser-use Umwelten DurableHabitat that drives a visible Chromium over CDP",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# The virtual desktop the agent's browser lives on, and the live view of it:
+#
+#   Xvfb $DESKTOP_DISPLAY → openbox → Chromium (CDP on 127.0.0.1:$CDP_PORT)
+#   → x11vnc (127.0.0.1:$VNC_PORT) → noVNC web page on 127.0.0.1:$DESKTOP_PORT
+#
+# Open http://127.0.0.1:$DESKTOP_PORT/vnc.html?autoconnect=1&view_only=1 to
+# watch without your mouse fighting the agent's. CDP is full control of the
+# browser, so it only ever listens on loopback.
+#
+# Usage: desktop            run everything; exec noVNC in the foreground
+#        desktop --no-vnc   only Xvfb + openbox + Chromium (the smoke drills)
+set -euo pipefail
+
+display="${DESKTOP_DISPLAY:-:99}"
+size="${DESKTOP_SIZE:-1280x800}"
+cdp="${CDP_PORT:-9222}"
+vnc="${VNC_PORT:-5900}"
+web="${DESKTOP_PORT:-6080}"
+state="${BROWSER_HABITAT_STATE_DIR:?run inside devenv shell}"
+profile="${BROWSER_PROFILE_DIR:-$state/browser}"
+start_url="${BROWSER_START_URL:-http://127.0.0.1:${DEMO_SITE_PORT:-7710}/}"
+w="${size%x*}"
+h="${size#*x}"
+
+pids=()
+cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
+
+# A stale lock from a killed Xvfb would stop it from starting again.
+n="${display#:}"
+if [ -e "/tmp/.X${n}-lock" ] && ! kill -0 "$(tr -d ' ' <"/tmp/.X${n}-lock")" 2>/dev/null; then
+  rm -f "/tmp/.X${n}-lock" "/tmp/.X11-unix/X${n}"
+fi
+
+Xvfb "$display" -screen 0 "${size}x24" -nolisten tcp &
+pids+=($!)
+for _ in $(seq 50); do xdpyinfo -display "$display" >/dev/null 2>&1 && break; sleep 0.1; done
+
+DISPLAY="$display" openbox &
+pids+=($!)
+
+mkdir -p "$profile"
+rm -f "$profile/SingletonLock" "$profile/SingletonSocket" "$profile/SingletonCookie"
+# --no-sandbox: Nix's Chromium has no setuid sandbox helper in this VM.
+# --host-resolver-rules: the browser itself can only reach this machine, so a
+# page can't pull the agent onto the internet.
+DISPLAY="$display" chromium \
+  --user-data-dir="$profile" \
+  --remote-debugging-address=127.0.0.1 --remote-debugging-port="$cdp" \
+  --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1" \
+  --no-first-run --no-default-browser-check --disable-sync --password-store=basic \
+  --no-sandbox --disable-dev-shm-usage --test-type \
+  --window-position=0,0 --window-size="$w,$h" --start-maximized \
+  "$start_url" >"$state/chromium.log" 2>&1 &
+pids+=($!)
+for _ in $(seq 100); do curl -fsS "http://127.0.0.1:$cdp/json/version" >/dev/null 2>&1 && break; sleep 0.1; done
+echo "desktop: display $display, Chromium CDP on 127.0.0.1:$cdp"
+
+if [ "${1:-}" = "--no-vnc" ]; then
+  wait -n
+  exit 1
+fi
+
+x11vnc -display "$display" -localhost -forever -shared -nopw -quiet -rfbport "$vnc" &
+pids+=($!)
+echo "desktop: live view on http://127.0.0.1:$web/vnc.html?autoconnect=1&view_only=1&resize=scale"
+novnc --listen "$web" --vnc "127.0.0.1:$vnc"

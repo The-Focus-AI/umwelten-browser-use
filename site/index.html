@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team tasks</title>
+<style>
+  body { font: 16px/1.5 "Noto Sans", system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1d2330; }
+  main { max-width: 640px; margin: 48px auto; background: #fff; border-radius: 12px; padding: 28px 32px; box-shadow: 0 2px 12px #0001; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p.sub { margin: 0 0 20px; color: #5b6474; }
+  form { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type=text] { flex: 1; font: inherit; padding: 8px 12px; border: 1px solid #c8cdd6; border-radius: 8px; }
+  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; cursor: pointer; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-top: 1px solid #eef0f3; }
+  li.done span { text-decoration: line-through; color: #8a93a3; }
+  li button { margin-left: auto; background: #eef0f3; color: #1d2330; padding: 4px 10px; }
+  footer { margin-top: 16px; color: #5b6474; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Team tasks</h1>
+  <p class="sub">A local app for the browser-use habitat to operate.</p>
+  <form id="add">
+    <input type="text" id="title" aria-label="New task" placeholder="What needs doing?" autocomplete="off">
+    <button type="submit">Add task</button>
+  </form>
+  <ul id="list" aria-label="Tasks"></ul>
+  <footer id="count" role="status"></footer>
+</main>
+<script>
+  const tasks = [
+    { title: "Review the Q3 data load", done: true },
+    { title: "Write the onboarding guide", done: false },
+  ];
+  const list = document.getElementById("list");
+  function render() {
+    list.innerHTML = "";
+    tasks.forEach((t, i) => {
+      const li = document.createElement("li");
+      li.className = t.done ? "done" : "";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = t.done;
+      box.setAttribute("aria-label", `Done: ${t.title}`);
+      box.onchange = () => { t.done = box.checked; render(); };
+      const span = document.createElement("span");
+      span.textContent = t.title;
+      const del = document.createElement("button");
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", `Delete ${t.title}`);
+      del.onclick = () => { tasks.splice(i, 1); render(); };
+      li.append(box, span, del);
+      list.append(li);
+    });
+    const open = tasks.filter((t) => !t.done).length;
+    document.getElementById("count").textContent = `${open} open, ${tasks.length - open} done`;
+  }
+  document.getElementById("add").onsubmit = (e) => {
+    e.preventDefault();
+    const input = document.getElementById("title");
+    const title = input.value.trim();
+    if (title) tasks.push({ title, done: false });
+    input.value = "";
+    render();
+  };
+  render();
+</script>
+</body>
+</html>

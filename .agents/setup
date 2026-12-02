@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prepare a fresh orb: install devenv and build the shell (Nix packages,
+# pnpm install, the vendored Umwelten checkout). Services start from
+# .amp/services.yaml, not here.
+set -euo pipefail
+command -v devenv >/dev/null || nix profile add nixpkgs#devenv
+devenv shell -- true

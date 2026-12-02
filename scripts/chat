@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Umwelten's chat page (examples/_chat/chat-ui.ts) on 127.0.0.1:$CHAT_PORT,
+# forwarding /api/* to the browser-use agent.
+set -euo pipefail
+root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+"$root/scripts/umwelten-vendor"
+vendor="$root/var/vendor/umwelten"
+exec "$vendor/node_modules/.bin/tsx" "$vendor/examples/_chat/chat-ui.ts" \
+  --port "${CHAT_PORT:-7700}" --agent "http://127.0.0.1:${BROWSER_AGENT_PORT:-7702}"

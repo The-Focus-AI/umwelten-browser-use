@@ -1,0 +1,25 @@
+# Each service is one devenv process (devenv.nix), run in the devenv shell so
+# the orb uses the same Nix toolchain as `devenv up`. CDP (9222) and VNC (5900)
+# stay on loopback and never get a portal.
+services:
+  desktop:
+    command: devenv shell -- scripts/desktop
+    port: 6080
+    portal:
+      url: /vnc.html?autoconnect=1&view_only=1&resize=scale
+      title: Browser live view
+      description: Watch the agent's Chromium (view only). Drop view_only=1 to take over the mouse.
+    review: false
+  demo-site:
+    command: devenv shell -- scripts/demo-site
+    port: 7710
+  agent:
+    command: devenv shell -- scripts/agent
+    port: 7702
+  chat:
+    command: devenv shell -- scripts/chat
+    port: 7700
+    portal:
+      url: /
+      title: Browser habitat chat
+      description: Ask the agent to operate the demo app at http://127.0.0.1:7710 and watch it in the live view.

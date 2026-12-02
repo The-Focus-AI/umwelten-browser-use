@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# The browser-use habitat: host API (/api/*) and A2A on 127.0.0.1:$BROWSER_AGENT_PORT.
+# Model: BROWSER_AGENT_MODEL (mycel:<id>); else GLM-5.3-Flash on Mycel when
+# MYCEL_API_KEY is set (the one Mycel model with image-input, so it gets
+# computer use); else the offline demo model.
+set -euo pipefail
+root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+"$root/scripts/umwelten-vendor"
+model="${BROWSER_AGENT_MODEL:-}"
+[ -z "$model" ] && [ -n "${MYCEL_API_KEY:-}" ] && model="mycel:z-ai/glm-5.3-flash"
+args=(--port "${BROWSER_AGENT_PORT:-7702}" --data "${BROWSER_HABITAT_STATE_DIR}/habitat")
+[ -n "$model" ] && args+=(--model "$model")
+exec "$root/agent/node_modules/.bin/tsx" "$root/agent/server.ts" "${args[@]}" "$@"
