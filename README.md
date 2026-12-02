@@ -28,6 +28,10 @@ In an Amp orb, `amp orb services ensure` starts the same processes from `.amp/se
 
 Try: *Open http://127.0.0.1:7710/, add a task "Ship the browser habitat", mark "Write the onboarding guide" done, and show me a screenshot.*
 
+## Specs
+
+Specs and decisions live in [`docs/`](docs/INDEX.md), maintained with the `spec-distill`, `spec-verify` and `spec-view` skills in `.agents/skills/` (from The-Focus-AI/session-spec-verify, pinned in `skills-lock.json`).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
