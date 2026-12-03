@@ -113,10 +113,13 @@ export function demoTurn(messages: Message[], defaultUrl: string): AssistantMess
 export function installDemoModel(models: MutableModels, defaultUrl: string) {
   const faux = fauxProvider({ provider: "demo", models: [{ id: "browser-demo" }] });
   models.setProvider(faux.provider);
-  const step = (context: { messages: Message[] }): AssistantMessage => demoTurn(context.messages, defaultUrl);
   const topUp = (): void => {
     const missing = 50 - faux.getPendingResponseCount();
     if (missing > 0) faux.appendResponses(Array.from({ length: missing }, () => step));
+  };
+  const step = (context: { messages: Message[] }): AssistantMessage => {
+    topUp();
+    return demoTurn(context.messages, defaultUrl);
   };
   topUp();
   return { ref: { provider: "demo", modelId: "browser-demo" }, topUp };

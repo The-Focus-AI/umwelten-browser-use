@@ -14,8 +14,8 @@ in
     BROWSER_HABITAT_ROOT = root;
     BROWSER_HABITAT_STATE_DIR = "${root}/var";
     # The agent runs Umwelten's TypeScript sources from a checkout at this
-    # commit, as the Engineering Habitat does; see scripts/umwelten-vendor.
-    UMWELTEN_REV = "93c3de98263685c1fdf2b8eb9fa9e83ae32b713c";
+    # commit, as the Engineering Agent does; see scripts/umwelten-vendor.
+    UMWELTEN_REV = "7ca407c341a772272d36a88da84516f2032b94bd";
 
     # Ports. Only the chat page and the noVNC page are meant to be opened by
     # people; CDP and VNC stay on loopback and are never put behind a portal.
@@ -54,7 +54,7 @@ in
     pkgs.dejavu_fonts
   ];
 
-  # Umwelten (Pi Durable, DurableHabitat) requires Node >= 22.19 and pins 24.
+  # Umwelten (Pi Durable, DurableAgent) requires Node >= 22.19 and pins 24.
   languages.javascript = {
     enable = true;
     package = pkgs.nodejs_24;
@@ -79,12 +79,12 @@ in
       exec = "${root}/scripts/demo-site";
       start.enable = !config.devenv.isTesting;
     };
-    # The browser-use DurableHabitat: host API, A2A, and the browser tools.
+    # The browser-use DurableAgent: Workbench Shell (/shell/), host API, A2A, and the browser tools.
     agent = {
       exec = "${root}/scripts/agent";
       start.enable = !config.devenv.isTesting;
     };
-    # Umwelten's chat page, pointed at the agent.
+    # Umwelten's standalone chat page, pointed at the agent (which also serves /shell/).
     chat = {
       exec = "${root}/scripts/chat";
       start.enable = !config.devenv.isTesting;

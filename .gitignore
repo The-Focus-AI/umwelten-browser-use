@@ -1,6 +1,7 @@
 var/
 node_modules/
 agent/node_modules
+test/node_modules
 .devenv*
 devenv.local.nix
 .direnv/

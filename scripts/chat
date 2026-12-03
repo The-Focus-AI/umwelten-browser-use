@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-# Umwelten's chat page (examples/_chat/chat-ui.ts) on 127.0.0.1:$CHAT_PORT,
+# Umwelten's standalone chat page (examples/_chat/chat-ui.ts) on 127.0.0.1:$CHAT_PORT,
 # forwarding /api/* to the browser-use agent.
+# Note: the agent also serves the full Workbench Shell (Chat + Live Browser + Traces)
+# directly at http://127.0.0.1:${BROWSER_AGENT_PORT:-7702}/shell/.
 set -euo pipefail
-root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
+root="${BROWSER_HABITAT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+rev="${UMWELTEN_REV:-7ca407c341a772272d36a88da84516f2032b94bd}"
 "$root/scripts/umwelten-vendor"
 vendor="$root/var/vendor/umwelten"
+if [ ! -e "$vendor/examples/_chat/chat-ui.ts" ] && [ -e "$root/../umwelten/examples/_chat/chat-ui.ts" ] \
+  && [ "$(git -C "$root/../umwelten" rev-parse HEAD 2>/dev/null || true)" = "$rev" ]; then
+  vendor="$root/../umwelten"
+fi
 exec "$vendor/node_modules/.bin/tsx" "$vendor/examples/_chat/chat-ui.ts" \
   --port "${CHAT_PORT:-7700}" --agent "http://127.0.0.1:${BROWSER_AGENT_PORT:-7702}"

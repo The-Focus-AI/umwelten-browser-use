@@ -11,7 +11,7 @@
  * Only loopback URLs are allowed, minus the desktop's own control ports, and
  * Chromium itself resolves nothing but localhost (scripts/desktop).
  */
-import { buildHabitatUIResource, withUIResources } from "@umwelten/habitat";
+import { buildAgentUIResource, withUIResources } from "@umwelten/agent";
 import { tool } from "@umwelten/pi";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { z } from "zod";
@@ -110,7 +110,7 @@ export function createBrowserTools(options: BrowserOptions) {
         const png = (await p.screenshot({ type: "png" })).toString("base64");
         const id = Date.now().toString(36);
         return withUIResources({ summary: `Showed the person a screenshot of ${p.url()}.` }, [
-          buildHabitatUIResource({
+          buildAgentUIResource({
             uri: `ui://browser/screenshot-${id}`,
             html: `<img alt="Screenshot of ${p.url()}" src="data:image/png;base64,${png}" style="width:100%;display:block">`,
           }),

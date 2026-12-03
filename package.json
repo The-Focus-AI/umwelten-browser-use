@@ -2,7 +2,12 @@
   "name": "umwelten-browser-use",
   "private": true,
   "type": "module",
-  "description": "A browser-use Umwelten DurableHabitat that drives a visible Chromium over CDP",
+  "description": "A browser-use Umwelten DurableAgent that drives a visible Chromium over CDP",
+  "scripts": {
+    "typecheck": "scripts/umwelten-vendor && agent/node_modules/.bin/tsc --noEmit -p tsconfig.json",
+    "test": "scripts/umwelten-vendor && agent/node_modules/.bin/vitest run --reporter=verbose",
+    "smoke": "scripts/smoke"
+  },
   "dependencies": {
     "playwright-core": "1.65.1"
   },

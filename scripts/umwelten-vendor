@@ -1,36 +1,47 @@
 #!/usr/bin/env bash
-# Check out Umwelten at the pinned commit and link its node_modules into agent/.
+# Check out Umwelten at the pinned commit and link its node_modules into agent/
+# (and test/ for vitest/typecheck).
 #
-# Umwelten's packages (@umwelten/habitat, @umwelten/pi, ...) are private, so the
-# agent runs Umwelten's TypeScript sources from a checkout, the same way the
-# Engineering Habitat and Umwelten's own examples do. agent/node_modules is a
-# symlink to the checkout's node_modules so there is exactly one copy of Pi
-# Durable. playwright-core comes from this repo's own node_modules (package.json),
-# which Node finds next because it walks up from agent/.
+# Umwelten's packages (@umwelten/agent, @umwelten/pi, @umwelten/substrate, ...)
+# are private workspace packages, so the agent runs Umwelten's TypeScript sources
+# from a checkout (reusing a matching sibling ../umwelten checkout when at
+# $UMWELTEN_REV with installed node_modules, or cloning into var/vendor/umwelten).
+# agent/node_modules is a symlink to the checkout's node_modules so there is
+# exactly one copy of Pi Durable. playwright-core comes from this repo's own
+# node_modules (package.json), which Node finds next because it walks up from agent/.
 #
-# Idempotent: does nothing when the checkout is already at $UMWELTEN_REV.
+# Idempotent: does nothing when the checkout and symlinks are already at $UMWELTEN_REV.
 set -euo pipefail
 
-root="${BROWSER_HABITAT_ROOT:?run inside devenv shell}"
-rev="${UMWELTEN_REV:?UMWELTEN_REV is set in devenv.nix}"
+root="${BROWSER_HABITAT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+rev="${UMWELTEN_REV:-7ca407c341a772272d36a88da84516f2032b94bd}"
 repo="${UMWELTEN_REPO:-https://github.com/The-Focus-AI/umwelten.git}"
-dir="$root/var/vendor/umwelten"
+dir="${UMWELTEN_DIR:-$root/var/vendor/umwelten}"
+sibling="$root/../umwelten"
 
-if [ ! -d "$dir/.git" ]; then
-  mkdir -p "$(dirname "$dir")"
-  git clone --quiet --filter=blob:none "$repo" "$dir"
+if [ -z "${UMWELTEN_DIR:-}" ] && [ ! -d "$dir/.git" ] && [ -d "$sibling/.git" ] \
+  && [ "$(git -C "$sibling" rev-parse HEAD 2>/dev/null || true)" = "$rev" ] \
+  && [ -e "$sibling/node_modules/.modules.yaml" ]; then
+  dir="$sibling"
+else
+  if [ ! -d "$dir/.git" ]; then
+    mkdir -p "$(dirname "$dir")"
+    git clone --quiet --filter=blob:none "$repo" "$dir"
+  fi
+
+  if [ "$(git -C "$dir" rev-parse HEAD)" != "$rev" ] || [ ! -e "$dir/node_modules/.modules.yaml" ]; then
+    git -C "$dir" cat-file -e "$rev^{commit}" 2>/dev/null || git -C "$dir" fetch --quiet origin
+    git -C "$dir" -c advice.detachedHead=false checkout --quiet "$rev"
+    # Umwelten pins its package manager; use that version, not devenv's pnpm.
+    pm="$(jq -r .packageManager "$dir/package.json")"
+    (cd "$dir" && CI=1 npx -y "$pm" install --frozen-lockfile --reporter=silent)
+  fi
 fi
 
-if [ "$(git -C "$dir" rev-parse HEAD)" != "$rev" ] || [ ! -e "$dir/node_modules/.modules.yaml" ]; then
-  git -C "$dir" cat-file -e "$rev^{commit}" 2>/dev/null || git -C "$dir" fetch --quiet origin
-  git -C "$dir" -c advice.detachedHead=false checkout --quiet "$rev"
-  # Umwelten pins its package manager; use that version, not devenv's pnpm.
-  pm="$(jq -r .packageManager "$dir/package.json")"
-  (cd "$dir" && CI=1 npx -y "$pm" install --frozen-lockfile --reporter=silent)
-fi
-
-link="$root/agent/node_modules"
-if [ "$(readlink "$link" 2>/dev/null)" != "$dir/node_modules" ]; then
-  rm -rf "$link"
-  ln -s "$dir/node_modules" "$link"
-fi
+for target in "$root/agent/node_modules" "$root/test/node_modules"; do
+  mkdir -p "$(dirname "$target")"
+  if [ "$(readlink "$target" 2>/dev/null || true)" != "$dir/node_modules" ]; then
+    rm -rf "$target"
+    ln -s "$dir/node_modules" "$target"
+  fi
+done

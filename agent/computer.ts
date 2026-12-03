@@ -11,7 +11,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { defineExtension, defineTool, type Extension, type JsonObject } from "@earendil-works/pi-durable";
-import { buildHabitatUIResource } from "@umwelten/habitat";
+import { buildAgentUIResource } from "@umwelten/agent";
 
 const run = promisify(execFile);
 
@@ -36,7 +36,7 @@ export function createComputerExtension(options: ComputerOptions): Extension {
       timeout: 10_000,
     });
     const data = stdout.toString("base64");
-    const view = buildHabitatUIResource({
+    const view = buildAgentUIResource({
       uri: `ui://computer/screen-${Date.now().toString(36)}`,
       html: `<img alt="Screen" src="data:image/png;base64,${data}" style="width:100%;display:block">`,
     });

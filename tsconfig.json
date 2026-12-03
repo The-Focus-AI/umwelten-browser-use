@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "typeRoots": ["./agent/node_modules/@umwelten/agent/node_modules/@types", "./agent/node_modules/@types", "./node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["agent/**/*.ts", "test/**/*.ts"],
+  "exclude": ["**/node_modules/**", "var/**"]
+}
