@@ -5,7 +5,7 @@ title: Live desktop and watch view
 domain: desktop
 tier: 1
 status: active
-version: 1
+version: 2
 ---
 
 # Live desktop and watch view
@@ -26,13 +26,13 @@ The agent works in one real, visible browser on a virtual screen, and a person c
 ## Acceptance Criteria
 
 - **[one-screen-at-fixed-size]**: The desktop is one X display (default `:99`) at a fixed size (default 1280×800), with a window manager and a headed Chromium filling the screen, opening the demo site on start.
-- **[watch-view-in-a-web-page]**: The screen is served as a web page on port 6080 (noVNC); the shared link opens it with `view_only=1`, and dropping that parameter lets a person take over the mouse and keyboard.
+- **[watch-view-in-a-web-page]**: The screen is served as a web page on port 6080 (noVNC); `/api/desktop` returns `http://127.0.0.1:<desktopPort>/vnc.html?autoconnect=1&view_only=1&resize=scale` for the Workbench `Live Browser` pane and shared portal link, and dropping `view_only=1` lets a person take over the mouse and keyboard.
 - **[restart-after-crash]**: Starting the desktop again after an unclean stop works without manual cleanup (stale X lock files and Chromium profile locks are cleared).
 - **[headless-mode-for-drills]**: `scripts/desktop --no-vnc` starts only the screen, window manager and browser, on a display and CDP port given by the environment, so drills can run next to a live desktop.
 
 ## Oracles
 
-- **[smoke-desktop-starts]**: `devenv test` (task `browser-habitat:smoke`) starts its own desktop on a spare display and CDP port and every drill reaches the browser over CDP.
+- **[smoke-desktop-starts]**: `devenv test` (task `browser-habitat:smoke`) starts its own Xvfb desktop on a spare display and CDP port and every drill reaches the browser over CDP (requires Linux/Nix Xvfb; not available natively on macOS).
 
 ## Implementation Notes
 
